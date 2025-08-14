@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relatório Fotográfico</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f5f6fa;
+        margin: 0;
+        padding: 20px;
+    }
+    .container {
+        max-width: 600px;
+        margin: auto;
+        background: #fff;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 15px rgba(0,0,0,0.1);
+    }
+    h2 {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+    label {
+        font-weight: bold;
+        margin-top: 10px;
+        display: block;
+    }
+    input {
+        width: 100%;
+        padding: 8px;
+        margin-top: 5px;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+    }
+    input[type="file"] {
+        border: none;
+    }
+    button {
+        margin-top: 20px;
+        width: 100%;
+        padding: 10px;
+        border: none;
+        background: #3498db;
+        color: white;
+        font-size: 16px;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+    button:hover {
+        background: #2980b9;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Relatório Fotográfico</h2>
+    
+    <label>Nome do Cliente</label>
+    <input type="text" id="cliente" required>
+
+    <label>Data de Início</label>
+    <input type="date" id="dataInicio" required>
+
+    <label>Data de Término</label>
+    <input type="date" id="dataFim" required>
+
+    <label>Equipe Responsável</label>
+    <input type="text" id="equipe" required>
+
+    <label>Anexar Fotos</label>
+    <input type="file" id="fotos" accept="image/*" multiple>
+
+    <button id="gerarPDF">Gerar PDF</button>
+</div>
+
+<!-- jsPDF e plugin para imagens -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+document.getElementById("gerarPDF").addEventListener("click", async function() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    const cliente = document.getElementById("cliente").value;
+    const inicio = document.getElementById("dataInicio").value;
+    const fim = document.getElementById("dataFim").value;
+    const equipe = document.getElementById("equipe").value;
+    const fotos = document.getElementById("fotos").files;
+
+    if (!cliente || !inicio || !fim || !equipe) {
+        alert("Por favor, preencha todos os campos.");
+        return;
+    }
+
+    // Cabeçalho
+    doc.setFontSize(16);
+    doc.text("Relatório Fotográfico", 105, 15, { align: "center" });
+
+    doc.setFontSize(12);
+    doc.text(`Cliente: ${cliente}`, 10, 30);
+    doc.text(`Data de Início: ${inicio}`, 10, 38);
+    doc.text(`Data de Término: ${fim}`, 10, 46);
+    doc.text(`Equipe Responsável: ${equipe}`, 10, 54);
+
+    let y = 70; // Posição inicial das imagens
+
+    for (let i = 0; i < fotos.length; i++) {
+        const file = fotos[i];
+        const imgData = await fileToDataURL(file);
+
+        const imgProps = doc.getImageProperties(imgData);
+        const pdfWidth = doc.internal.pageSize.getWidth() - 20;
+        const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+
+        if (y + pdfHeight > doc.internal.pageSize.getHeight() - 10) {
+            doc.addPage();
+            y = 20;
+        }
+
+        doc.addImage(imgData, "JPEG", 10, y, pdfWidth, pdfHeight);
+        y += pdfHeight + 10;
+    }
+
+    doc.save(`Relatorio_${cliente}.pdf`);
+});
+
+function fileToDataURL(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.onerror = e => reject(e);
+        reader.readAsDataURL(file);
+    });
+}
+</script>
+
+</body>
+</html>
